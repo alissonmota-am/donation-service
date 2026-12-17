@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: donation-service-config
+  namespace: donation-service
+  labels:
+    app: donation-service
+data:
+  AWS_REGION: us-east-1
+  AWS_SQS_URL: https://sqs.us-east-1.amazonaws.com/931279081265/SolidaryTechDonationQueue

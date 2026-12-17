@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: donation-service
+  name: donation-service
+  namespace: donation-service
+spec:
+  selector:
+    matchLabels:
+      app: donation-service
+  template:
+    metadata:
+      labels:
+        app: donation-service
+    spec:
+      containers:
+      - image: donation-service:v1
+        name: donation-service
+        envFrom:  
+          - secretRef:
+              name: donation-service-secret 
+          - configMapRef:
+              name: donation-service-config
+        imagePullPolicy:  IfNotPresent
+        livenessProbe:  
+          httpGet:
+            path: /health
+            port: 8082
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe: 
+          httpGet:
+            path: /health
+            port: 8082
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        ports:
+        - containerPort: 8082
+
