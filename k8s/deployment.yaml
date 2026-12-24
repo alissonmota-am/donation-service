@@ -17,6 +17,18 @@ spec:
       containers:
       - image: donation-service:v1
         name: donation-service
+        # Logs enviados ao OpenTelemetry Collector (OTLP/HTTP), que os grava no Loki.
+        env:
+          - name: OTEL_EXPORTER_OTLP_ENDPOINT
+            value: http://otel-collector.observability.svc.cluster.local:4318
+          - name: OTEL_SERVICE_NAME
+            value: donation-service
+          - name: K8S_POD_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: OTEL_RESOURCE_ATTRIBUTES
+            value: k8s.namespace.name=donation-service,k8s.pod.name=$(K8S_POD_NAME)
         envFrom:  
           - secretRef:
               name: donation-service-secret 

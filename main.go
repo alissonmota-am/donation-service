@@ -3,7 +3,7 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"time"
@@ -32,6 +32,7 @@ type App struct {
 
 func main() {
 	_ = godotenv.Load()
+	setupTelemetry()
 
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -40,14 +41,14 @@ func main() {
 
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
-		log.Fatal("DATABASE_URL é obrigatória")
+		fatal("DATABASE_URL é obrigatória")
 	}
 
 	db, err := sql.Open("pgx", dbURL)
 	if err != nil || db.Ping() != nil {
-		log.Fatalf("Erro ao conectar ao banco de dados: %v", err)
+		fatal("Erro ao conectar ao banco de dados", "erro", err)
 	}
-	log.Println("Conectado ao PostgreSQL (donation-service).")
+	slog.Info("Conectado ao PostgreSQL (donation-service).")
 
 	var sqsSvc *sqs.SQS
 	queueURL := os.Getenv("AWS_SQS_URL")
@@ -55,7 +56,7 @@ func main() {
 	if queueURL != "" && region != "" {
 		sess, _ := session.NewSession(&aws.Config{Region: aws.String(region)})
 		sqsSvc = sqs.New(sess)
-		log.Println("Integração com AWS SQS ativada.")
+		slog.Info("Integração com AWS SQS ativada.")
 	}
 
 	app := &App{DB: db, SqsSvc: sqsSvc, SqsQueueURL: queueURL}
@@ -64,8 +65,8 @@ func main() {
 	mux.HandleFunc("/health", app.HealthHandler)
 	mux.HandleFunc("/donations", app.DonationHandler)
 
-	log.Printf("donation-service rodando na porta %s", port)
-	log.Fatal(http.ListenAndServe(":"+port, mux))
+	slog.Info("donation-service rodando", "porta", port)
+	fatal("Servidor HTTP encerrado", "erro", http.ListenAndServe(":"+port, instrumentHandler(mux)))
 }
 
 func (a *App) HealthHandler(w http.ResponseWriter, r *http.Request) {
@@ -91,7 +92,7 @@ func (a *App) DonationHandler(w http.ResponseWriter, r *http.Request) {
 		).Scan(&d.ID, &d.CreatedAt)
 
 		if err != nil {
-			log.Printf("Erro ao salvar doação: %v", err)
+			slog.ErrorContext(r.Context(), "Erro ao salvar doação", "erro", err)
 			http.Error(w, `{"error":"Erro interno"}`, http.StatusInternalServerError)
 			return
 		}
@@ -134,6 +135,6 @@ func (a *App) sendNotificationEvent(d Donation) {
 		QueueUrl:    aws.String(a.SqsQueueURL),
 	})
 	if err != nil {
-		log.Printf("Falha ao despachar evento SQS: %v", err)
+		slog.Error("Falha ao despachar evento SQS", "erro", err)
 	}
 }

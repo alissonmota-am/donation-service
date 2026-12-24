@@ -2,7 +2,7 @@ FROM golang:1.21 AS builder
 WORKDIR /build
 COPY go.mod go.sum ./
 RUN go mod download
-COPY main.go .
+COPY *.go ./
 RUN CGO_ENABLED=0 go build -o /out/donation-service .
 
 FROM gcr.io/distroless/static
