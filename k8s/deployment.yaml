@@ -14,6 +14,19 @@ spec:
       labels:
         app: donation-service
     spec:
+      # Uma replica por zona de disponibilidade (2 zonas, 2 replicas). Com maxSkew 1 o
+      # HPA pode passar de 2 e mantem a distribuicao equilibrada (4 = 2 por zona).
+      # minDomains 2: se uma zona ficar sem no (ex.: no Spot retomado), as replicas dela
+      # NAO sobem no no que sobrou; ficam Pending ate o no voltar. Sem isto o Kubernetes
+      # ignora a zona vazia e empilha tudo no unico no restante.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          minDomains: 2
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: donation-service
       containers:
       - image: donation-service:v1
         name: donation-service
