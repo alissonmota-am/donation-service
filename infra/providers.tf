@@ -21,11 +21,14 @@ terraform {
 
 provider "aws" {
   region = var.aws_region
+  # Tags obrigatorias em todos os recursos do servico (CostCenter = nome do servico)
   default_tags {
     tags = {
       Project     = "solidarytech"
+      Environment = var.environment
+      CostCenter  = "donation-service"
       Service     = "donation-service"
-      Environment = "dev"
+      ManagedBy   = "terraform"
     }
   }
 }

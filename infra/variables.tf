@@ -45,3 +45,14 @@ variable "queue_name" {
   description = "Nome da fila SQS de eventos de doacao"
   type        = string
 }
+
+variable "environment" {
+  description = "Valor da tag obrigatoria Environment (em minusculo)"
+  type        = string
+  default     = "production"
+
+  validation {
+    condition     = contains(["production", "staging", "development"], var.environment)
+    error_message = "environment deve ser production, staging ou development."
+  }
+}
